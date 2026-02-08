@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="de">
+<head> 
+<meta charset="UTF-8">
+<title>Buchen – Kurzvideo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+* { box-sizing: border-box; font-family: "Segoe UI", system-ui, sans-serif; }
+body {
+    margin: 0; min-height: 100vh;
+    background: linear-gradient(rgba(0,0,0,0.45), rgba(0,0,0,0.45)), 
+    url("https://wallpaper.forfun.com/fetch/36/36ddb52e60dbb1f3472c2939d2a7219d.jpeg");
+    background-size: cover; background-position: center;
+    display: flex; justify-content: center; align-items: center; color: white; overflow-x: hidden;
+}
+
+.discord { position: fixed; top: 15px; left: 15px; background: #5865F2; color: white; padding: 10px 15px; border-radius: 8px; text-decoration: none; font-weight: bold; z-index: 1000; transition: 0.3s; }
+.discord:hover { background: #4752C4; transform: scale(1.05); }
+
+.container { 
+    width: 100%; max-width: 520px; padding: 40px; border-radius: 26px; 
+    background: rgba(255,255,255,0.18); backdrop-filter: blur(18px); 
+    box-shadow: 0 30px 60px rgba(0,0,0,0.45); 
+    transition: opacity 0.5s cubic-bezier(0.4, 0, 0.2, 1), transform 0.5s cubic-bezier(0.4, 0, 0.2, 1); 
+}
+
+h1 { text-align: center; margin: 0; font-size: 28px; letter-spacing: 1px; }
+.price { text-align: center; font-size: 26px; font-weight: bold; color: #7CFF9B; margin-bottom: 25px; text-shadow: 0 0 15px rgba(124, 255, 155, 0.3); }
+
+label { display: block; margin-top: 18px; margin-bottom: 6px; font-size: 14px; opacity: 0.8; transition: 0.3s; }
+
+/* SMOOTH INPUTS */
+input, textarea { 
+    width: 100%; padding: 14px 18px; border-radius: 30px; 
+    border: 2px solid transparent; background: rgba(255,255,255,0.15); 
+    color: white; font-size: 15px; outline: none;
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+}
+
+/* Der "Smooth"-Effekt beim Klicken */
+input:focus, textarea:focus { 
+    background: rgba(255,255,255,0.25);
+    border-color: rgba(124, 255, 155, 0.5);
+    transform: translateY(-4px); 
+    box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+}
+
+/* Label leuchtet leicht auf, wenn Input aktiv ist */
+input:focus + label, textarea:focus + label { color: #7CFF9B; opacity: 1; }
+
+textarea { border-radius: 18px; resize: none; }
+
+.drop-zone { 
+    margin-top: 10px; padding: 28px; border-radius: 18px; 
+    border: 2px dashed rgba(255,255,255,0.4); text-align: center; 
+    cursor: pointer; transition: 0.3s; 
+}
+.drop-zone:hover { background: rgba(255,255,255,0.1); border-color: #7CFF9B; }
+
+.book-btn { 
+    width: 100%; margin-top: 30px; padding: 16px; border-radius: 30px; 
+    border: none; cursor: pointer; font-size: 16px; font-weight: bold; 
+    background: linear-gradient(135deg, #9aff9a, #3cb371); color: #000; 
+    transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+}
+.book-btn:hover { transform: scale(1.02) translateY(-2px); box-shadow: 0 10px 20px rgba(60, 179, 113, 0.4); }
+
+#pricingScreen { display: none; opacity: 0; transform: translateY(20px); }
+</style>
+</head>
+<body>
+
+<a class="discord" href="https://discord.gg/SgCatpzK5R" target="_blank">💬 Discord</a>
+
+<div class="container" id="bookingForm">
+    <h1>🎬 Buchen</h1>
+    <div class="price">25 €</div>
+
+    <label>Name</label>
+    <input id="name" placeholder="Max Mustermann">
+
+    <label>E-Mail</label>
+    <input id="email" placeholder="email@gmail.com oder email@web.de">
+    <div id="emailError" style="color: #ff6b6b; font-size: 13px; margin-top: 6px; display: none;">❌ Nur @gmail.com oder @web.de erlaubt</div>
+
+    <label>Video hochladen</label>
+    <div class="drop-zone" id="dropZone">
+        Datei hier reinziehen oder klicken
+        <input type="file" id="fileInput" hidden accept="video/*">
+    </div>
+    <div id="fileError" style="color: #ff6b6b; font-size: 13px; margin-top: 6px; display: none;">❌ Bitte lade ein Video hoch</div>
+
+    <label>Wünsche</label>
+    <textarea id="notes" rows="4" placeholder="Untertitel, Stil, Musik …"></textarea>
+
+    <button class="book-btn" onclick="goToPayment()">Weiter zur Zahlung</button>
+</div>
+
+<div class="container" id="pricingScreen">
+    <h1>STANDARD</h1>
+    <p style="text-align:center;">Fast geschafft! Nach Klick auf den Button wirst du zu PayPal geleitet und deine Buchung wird an uns übermittelt.</p>
+    <div class="price">25,00 €</div>
+    <button class="book-btn" onclick="finishAndPay()">Mit PayPal bezahlen & Buchung senden</button>
+</div>
+
+<script>
+let bookingData = {}; 
+
+const dropZone = document.getElementById("dropZone");
+const fileInput = document.getElementById("fileInput");
+const bookingForm = document.getElementById("bookingForm");
+const pricingScreen = document.getElementById("pricingScreen");
+
+dropZone.onclick = () => fileInput.click();
+fileInput.onchange = () => {
+    if (fileInput.files.length > 0) {
+        dropZone.innerText = "📁 " + fileInput.files[0].name;
+    }
+};
+
+function goToPayment() {
+    const nameVal = document.getElementById("name").value.trim();
+    const emailVal = document.getElementById("email").value.trim();
+    const notesVal = document.getElementById("notes").value.trim();
+    const emailPattern = /^[^@]+@(gmail\.com|web\.de)$/;
+
+    document.getElementById("emailError").style.display = "none";
+    document.getElementById("fileError").style.display = "none";
+
+    if (!emailPattern.test(emailVal)) { document.getElementById("emailError").style.display = "block"; return; }
+    if (!fileInput.files.length) { document.getElementById("fileError").style.display = "block"; return; }
+
+    bookingData = {
+        name: nameVal, email: emailVal,
+        file: fileInput.files[0].name, notes: notesVal || "Keine Wünsche"
+    };
+
+    bookingForm.style.opacity = "0";
+    bookingForm.style.transform = "translateY(-20px)";
+    
+    setTimeout(() => {
+        bookingForm.style.display = "none";
+        pricingScreen.style.display = "block";
+        setTimeout(() => { 
+            pricingScreen.style.opacity = "1"; 
+            pricingScreen.style.transform = "translateY(0)";
+        }, 50);
+    }, 500);
+}
+
+async function finishAndPay() {
+    const webhookUrl = "https://discord.com/api/webhooks/1469338949439721718/lDjJaJJ9BjVceRh_mnwS_QlfGS5toT7I3ELgkSJWmSSQjUxtA3JiiXQxbTD_HQxmIBCS"; // Wichtig: Hier URL einfügen!
+
+    const payload = {
+        content: "💳 **NEUE BUCHUNG (Zahlung gestartet)**",
+        embeds: [{
+            title: "Bestelldetails",
+            color: 3066993,
+            fields: [
+                { name: "Kunde", value: bookingData.name },
+                { name: "Email", value: bookingData.email },
+                { name: "Datei", value: bookingData.file },
+                { name: "Wünsche", value: bookingData.notes }
+            ]
+        }]
+    };
+
+    try {
+        await fetch(webhookUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        });
+    } catch (e) { console.error(e); }
+
+    window.location.href = "https://www.paypal.me"; 
+}
+</script>
+</body>
+</html>
